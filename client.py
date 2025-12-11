@@ -1,19 +1,39 @@
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 import asyncio
+import getpass
+import httpx
+
+AUTH_SERVER_URL = "http://localhost:9000"
+
+
+async def get_token_from_auth_server() -> str:
+    """Prompt the user for credentials and fetch a token from the mini auth server"""
+    username = input("Enter your username: ")
+    password = getpass.getpass("Enter your password: ")
+
+    async with httpx.AsyncClient() as client:
+        response  =  await client.post(f"{AUTH_SERVER_URL}/login", data={"username": username, "password": password})
+        response.raise_for_status()
+
+        if response.status_code != 200:
+            raise Exception(f"Failed to get token: {response.status_code} {response.text}")
+
+        data = response.json()
+
+        token = data['access_token']
+
+        print(f"Got token from the auth server: {token}")
+        return token
+
 
 
 async def main():
-    #Valid expected token use this to test if the simple token verifier is working
-    # EXPECTED_TOKEN = "super-secret-token"
-
-    #Invalid expected token use this to test if the simple token verifier is working
-    EXPECTED_TOKEN = "invalid-token"
-
+    token = await get_token_from_auth_server()
 
     # Add the authorization headers
     headers = {
-        "Authorization": f"Bearer {EXPECTED_TOKEN}",
+        "Authorization": f"Bearer {token}",
     }
 
     # Connect to the streamable HTTP server
